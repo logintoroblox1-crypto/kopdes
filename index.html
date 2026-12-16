@@ -1040,7 +1040,7 @@ function buildTV(){
   const g=new Node();g.position.set(-2.9,3.78,6.99);g.rotation.y=Math.PI;scene.add(g);
   box(1.95,1.1,.08,0,0,0,mat('#12101e',{spec:.5,shin:60}),g,.04);
   tvScr=pl(1.83,1.0,0,0,.056,mat('#ffffff',{map:tvTex,unlit:2,cast:false}),g);tvScr.dyn=true;tvMat=tvScr.m;
-  tvHole=mat('#ffffff',{map:mkTex(cvs(4,4)),unlit:2,cast:false});
+  tvHole=mat('#000000',{map:mkTex(cvs(4,4)),unlit:2,cast:false,hole:true});
   box(.3,.05,.03,0,-.585,.03,mat('#35e6ff',{unlit:1,glow:.6}),g);
   box(.04,.04,.01,.88,-.52,.045,mat('#2fe06a',{unlit:1,glow:.8}),g);
   drawTV(0);
@@ -2009,7 +2009,7 @@ setInterval(()=>{if(!started||paused||busy||S.tutup||document.querySelector('.mo
 function glFail(){try{if(!glFail.d){glFail.d=1;localStorage.setItem('kopdes_gl','old');location.reload()}}catch(e){}}
 let TR=null,TV=[],TFRAME=0;
 function initT(){
- const R=new THREE.WebGLRenderer({canvas:cv,alpha:false,antialias:CFG.q!=='rendah',powerPreference:'high-performance'});
+ const R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:CFG.q!=='rendah',powerPreference:'high-performance'});
  R.setPixelRatio(1);R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.NoToneMapping;
  R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;R.shadowMap.autoUpdate=false;
  const sc=new THREE.Scene(),bg=new THREE.Color(.55,.72,.9);sc.background=bg;
@@ -2030,12 +2030,14 @@ function geoT(g,color){let b=g._bg;if(!b){b=new THREE.BufferGeometry();b.setAttr
   b.setIndex(new THREE.BufferAttribute(g.P.length/3>65535?new Uint32Array(g.I):new Uint16Array(g.I),1));g._bg=b}
  if(color&&!b.attributes.color){const P=b.attributes.position,N=b.attributes.normal,c=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const ny=N.getY(i),a=ny>.5?1:ny<-.5?.72:(P.getY(i)>0?1:.9);c[i*3]=c[i*3+1]=c[i*3+2]=a}b.setAttribute('color',new THREE.BufferAttribute(c,3))}
  return b}
+function solidAlpha(sh){sh.fragmentShader=sh.fragmentShader.replace(/}\s*$/,'gl_FragColor.a=1.0;\n}')}
 function tmat(m){if(m._T)return m._T;const o={color:new THREE.Color(m.col[0],m.col[1],m.col[2]),map:texT(m.map,m.rep),side:THREE.DoubleSide,alphaTest:m.cut||0};let M;
  if(m.unlit){o.toneMapped=false;if(m.hull)o.side=THREE.BackSide;M=new THREE.MeshBasicMaterial(o)}
  else if(m.toon){o.gradientMap=TR.ramp;o.vertexColors=true;M=new THREE.MeshToonMaterial(o)}
  else if(m.spec>.15){o.specular=new THREE.Color().setScalar(Math.min(1,m.spec*1.4));o.shininess=m.shin;M=new THREE.MeshPhongMaterial(o)}
  else M=new THREE.MeshLambertMaterial(o);
  if(m.op<1||m.blend){M.transparent=true;M.depthWrite=false;M.opacity=m.op}
+ else if(!m.hole)M.onBeforeCompile=solidAlpha;
  return m._T=M}
 function renderT(){if(!TR)initT();const{R,sc,bg,hemi,sun,pl,cm}=TR;
  const w=Math.round(innerWidth*DQ),h=Math.round(innerHeight*DQ);if(TR.w!==w||TR.h!==h){R.setSize(w,h,false);TR.w=w;TR.h=h}
